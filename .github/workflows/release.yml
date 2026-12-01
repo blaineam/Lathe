@@ -56,7 +56,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       # Deliberately NOT pinning a specific Xcode.app — the same rule ci.yml
       # already records, which this workflow contradicted. The runner image's
       # Xcode path changes between image versions, and
@@ -102,7 +102,7 @@ jobs:
       artifact: ${{ steps.package.outputs.artifact }}
       signed: ${{ steps.sign.outputs.signed }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # Deliberately NOT pinning a specific Xcode.app — the same rule ci.yml
       # already records, which this workflow contradicted. The runner image's
@@ -282,7 +282,7 @@ jobs:
     timeout-minutes: 45
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -330,7 +330,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v4
         with:
           name: macos-app
