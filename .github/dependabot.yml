@@ -13,16 +13,3 @@ updates:
         update-types:
           - "minor"
           - "patch"
-  - package-ecosystem: "swift"
-    directories:
-      - "/App"
-      - "/Benchmarks"
-    schedule:
-      interval: "weekly"
-    groups:
-      minor-and-patch:
-        patterns:
-          - "*"
-        update-types:
-          - "minor"
-          - "patch"
