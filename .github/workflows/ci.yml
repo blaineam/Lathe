@@ -79,7 +79,7 @@ jobs:
       # one to attach to a GitHub release, rather than a build from whatever
       # Xcode a laptop happens to have.
       - name: Keep the LAME framework
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lame.xcframework
           path: Artifacts/lame.xcframework.zip
@@ -300,7 +300,7 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ios-simulator-results
           path: ${{ env.SCRATCH_PATH }}/ios-results.xcresult
