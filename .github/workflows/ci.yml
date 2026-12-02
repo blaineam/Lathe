@@ -39,7 +39,7 @@ jobs:
         swift: ["6.0"]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Deliberately NOT pinning a specific Xcode.app. Pinning one that the
       # runner image happens to ship without a matching iOS runtime produces
@@ -123,7 +123,7 @@ jobs:
     timeout-minutes: 40
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Deliberately NOT pinning a specific Xcode.app. Pinning one that the
       # runner image happens to ship without a matching iOS runtime produces
@@ -312,7 +312,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Advisory only. A formatter disagreement should not block a codec fix.
       - name: swift-format
