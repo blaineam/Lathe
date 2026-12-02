@@ -69,13 +69,22 @@ public struct MetadataWriter: Sendable {
         var removedTrailingV1 = false
         var restoredChapters = 0
         var droppedTracks: [String] = []
-        let outputBytes: UInt64
+        var outputBytes: UInt64
         switch store {
         case .iTunesAtoms:
             let written = try await writeContainer(metadata, source: source, destination: destination)
             outputBytes = written.bytes
             restoredChapters = written.restoredChapters
             droppedTracks = written.droppedTracks
+            // AVFoundation's writers have no way to emit an iTunes freeform
+            // (`----`) atom, which is where external ids live, so they are added
+            // to the finished file by the in-place writer. QuickTime `.mov` keeps
+            // its tags in keyed metadata, which has no such atom, so ids are not
+            // stored there.
+            if !metadata.identifiers.isEmpty, destination.pathExtension.lowercased() != "mov" {
+                let added = try await writeInPlace(metadata, at: destination, fallback: .refuse)
+                outputBytes = added.result.outputByteCount
+            }
         case .imageProperties:
             outputBytes = try writeImage(metadata, source: source, destination: destination)
         case .pdfInfo:

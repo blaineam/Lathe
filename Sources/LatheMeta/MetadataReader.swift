@@ -164,6 +164,18 @@ public struct MetadataReader: Sendable {
 
             if show != ShowInfo() { meta.show = show }
             if track != TrackInfo() { meta.track = track }
+
+            // External ids are `----` freeform atoms named `LATHE:ID:<key>`.
+            // AVFoundation reports them as unmapped items whose identifier carries
+            // the (percent-encoded) name, so lift them out of `custom` into
+            // `identifiers`, where the writer will look for them again.
+            for (identifier, value) in meta.custom {
+                let decoded = identifier.removingPercentEncoding ?? identifier
+                guard let range = decoded.range(of: "LATHE:ID:") else { continue }
+                let key = String(decoded[range.upperBound...])
+                if !key.isEmpty { meta.identifiers[key] = value }
+                meta.custom[identifier] = nil
+            }
             return meta
         }
     #else

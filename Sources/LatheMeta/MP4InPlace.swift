@@ -274,7 +274,15 @@ enum MP4InPlace {
                     )
                     for item in items where !managedItemTypes.contains(item.type) {
                         let itemStart = Int(item.offset - child.offset)
-                        preserved.append(bytes.subdata(in: itemStart..<itemStart + Int(item.size)))
+                        let itemBytes = bytes.subdata(in: itemStart..<itemStart + Int(item.size))
+                        // Our own `----` identifier atoms are replaced by the ones
+                        // ``ILSTItems`` writes from `metadata.identifiers`, or a
+                        // cleared id would come back from the old copy. Anyone
+                        // else's freeform atoms are kept.
+                        if item.type == "----", ILSTItems.freeformName(of: itemBytes)?.hasPrefix(ILSTItems.identifierPrefix) == true {
+                            continue
+                        }
+                        preserved.append(itemBytes)
                     }
                 case "free", "skip":
                     continue
@@ -686,6 +694,14 @@ enum ILSTItems {
             }
         }
 
+        // External ids (`tmdb`, `imdb`, `musicbrainz`) as iTunes freeform atoms:
+        // mean `com.apple.iTunes`, name `LATHE:ID:<key>`, the same spelling the
+        // ID3 writer uses in a TXXX frame, so a value moved between an MP3 and
+        // an MP4 keeps its name.
+        for (key, value) in metadata.identifiers.sorted(by: { $0.key < $1.key }) where !value.isEmpty {
+            items.append(freeform(name: identifierPrefix + key, value: value))
+        }
+
         if !metadata.artwork.isEmpty {
             // One covr atom with one data child per image, which is how iTunes
             // stores several and how AVFoundation reads them back as items.
@@ -698,6 +714,36 @@ enum ILSTItems {
         }
 
         return items
+    }
+
+    /// Prefix of the freeform atom name that marks an external id; shared with
+    /// the ID3 writer's `TXXX` description.
+    static let identifierPrefix = "LATHE:ID:"
+
+    /// `----` freeform atom: `mean`, `name` (each a full box: version/flags then
+    /// UTF-8) and a `data` atom.
+    static func freeform(name: String, value: String, mean: String = "com.apple.iTunes") -> Data {
+        func full(_ type: String, _ text: String) -> Data {
+            var body = Data([0, 0, 0, 0])
+            body.append(Data(text.utf8))
+            return ISOBMFF.box(type, body)
+        }
+        return item("----", [full("mean", mean), full("name", name), data(.utf8, Data(value.utf8))])
+    }
+
+    /// The `name` of a whole `----` item (its own header included), or nil.
+    static func freeformName(of item: Data) -> String? {
+        guard item.count >= 8 else { return nil }
+        var cursor = 8
+        while cursor + 8 <= item.count {
+            let size = Int(ISOBMFF.uint32(item, at: cursor))
+            guard size >= 8, cursor + size <= item.count else { return nil }
+            if ISOBMFF.fourCC(item, at: cursor + 4) == "name", size >= 12 {
+                return String(decoding: item.subdata(in: cursor + 12..<cursor + size), as: UTF8.self)
+            }
+            cursor += size
+        }
+        return nil
     }
 
     static func item(_ type: String, _ children: [Data]) -> Data {

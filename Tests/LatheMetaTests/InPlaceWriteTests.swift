@@ -594,6 +594,52 @@ struct InPlaceWriteTests {
         }
     }
 
+    // MARK: - External ids
+
+    /// TMDB and IMDb ids ride in `----` freeform atoms, so a lookup's match
+    /// survives a write and a later correction can tell what produced it.
+    @Test("external ids survive an in-place write and read back as identifiers")
+    func identifiersRoundTripInPlace() async throws {
+        let file = try await m4a("inplace-ids")
+        var meta = try await reader.read(file)
+        meta.identifiers = ["tmdb": "1396", "imdb": "tt0903747"]
+        _ = try await writer.writeInPlace(meta, at: file, fallback: .refuse)
+        let read = try await reader.read(file)
+        #expect(read.identifiers == ["tmdb": "1396", "imdb": "tt0903747"], "\(read.identifiers) \(read.custom.keys)")
+        // The id atoms are ours, so they are not also reported as custom fields.
+        #expect(!read.custom.keys.contains { $0.contains("LATHE:ID:") }, "\(read.custom.keys)")
+        // Foreign freeform atoms (the gapless one) are still carried.
+        #expect(!read.custom.isEmpty)
+        try await expectReadable(file)
+    }
+
+    @Test("a second write replaces the ids rather than adding to them, and clearing removes them")
+    func identifiersAreReplaced() async throws {
+        let file = try await m4a("inplace-ids-replace")
+        var meta = try await reader.read(file)
+        meta.identifiers = ["tmdb": "1", "imdb": "tt1"]
+        _ = try await writer.writeInPlace(meta, at: file, fallback: .refuse)
+        meta.identifiers = ["tmdb": "2"]
+        _ = try await writer.writeInPlace(meta, at: file, fallback: .refuse)
+        #expect(try await reader.read(file).identifiers == ["tmdb": "2"])
+        meta.identifiers = [:]
+        _ = try await writer.writeInPlace(meta, at: file, fallback: .refuse)
+        #expect(try await reader.read(file).identifiers.isEmpty)
+    }
+
+    @Test("external ids survive the export path too")
+    func identifiersRoundTripThroughExport() async throws {
+        let source = try await m4a("export-ids-source")
+        let output = await FixtureLibrary.shared.scratchURL(named: "export-ids-out.m4a")
+        try? FileManager.default.removeItem(at: output)
+        var meta = try await reader.read(source)
+        meta.identifiers = ["tmdb": "1396", "imdb": "tt0903747"]
+        _ = try await writer.write(meta, to: source, writingTo: output)
+        let read = try await reader.read(output)
+        #expect(read.identifiers == ["tmdb": "1396", "imdb": "tt0903747"], "\(read.identifiers) \(read.custom.keys)")
+        try await expectReadable(output)
+    }
+
     /// A private copy of the tagged AAC fixture — moov last, as AVAssetWriter
     /// leaves it, with a title, artist, album, a small cover and the gapless
     /// `----` item the encoder adds.
