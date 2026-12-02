@@ -32,6 +32,12 @@
         /// out a little long; a large number means the source has few sync
         /// samples and the cut points are loose.
         public var drift: TimeInterval { duration - (segment.end - segment.start) }
+
+        public init(segment: CutSegment, output: URL, duration: TimeInterval) {
+            self.segment = segment
+            self.output = output
+            self.duration = duration
+        }
     }
 
     /// Cuts a long file into pieces without re-encoding, keeping every track the
