@@ -816,7 +816,7 @@ int VP8LResidualImage(int width, int height, int min_bits, int max_bits,
     }
     // Keep the best predictor image.
     memcpy(image, best_mode,
-           VP8LSubSampleSize(width, *best_bits) *
+           (size_t)VP8LSubSampleSize(width, *best_bits) *
                VP8LSubSampleSize(height, *best_bits) * sizeof(*image));
     WebPSafeFree(modes_raw);
   }

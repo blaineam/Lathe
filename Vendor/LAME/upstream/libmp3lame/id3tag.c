@@ -410,10 +410,12 @@ fromLatin1Char(const unsigned short* s, unsigned short c)
 static  size_t
 local_strdup(char **dst, const char *src)
 {
+    char   *old;
     if (dst == 0) {
         return 0;
     }
-    free(*dst);
+    /* keep the old buffer alive until src has been copied: src may alias *dst */
+    old = *dst;
     *dst = 0;
     if (src != 0) {
         size_t  n;
@@ -425,10 +427,12 @@ local_strdup(char **dst, const char *src)
             if (*dst != 0) {
                 memcpy(*dst, src, n * sizeof(**dst));
                 (*dst)[n] = 0;
+                free(old);
                 return n;
             }
         }
     }
+    free(old);
     return 0;
 }
 

@@ -17,6 +17,9 @@ env:
   # ride.
   SCRATCH_PATH: ${{ github.workspace }}/.ci-build
 
+permissions:
+  contents: read
+
 jobs:
   macos:
     name: macOS (Swift ${{ matrix.swift }})

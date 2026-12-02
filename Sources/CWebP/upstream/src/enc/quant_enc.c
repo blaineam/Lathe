@@ -286,7 +286,7 @@ static void SetupMatrices(VP8Encoder* enc) {
     m->min_disto = 20 * m->y1.q[0];   // quantization-aware min disto
     m->max_edge  = 0;
 
-    m->i4_penalty = 1000 * q_i4 * q_i4;
+    m->i4_penalty = (score_t)1000 * q_i4 * q_i4;
   }
 }
 

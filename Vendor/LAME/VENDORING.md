@@ -242,3 +242,7 @@ SHA-256 in the table at the top with what the refresh script prints. Then
 publish the new `lame.xcframework.zip` as a release asset — preferably the one CI
 built with a release Xcode — and update the `url:` and `checksum:` in
 `Package.swift` to match.
+
+## Local modifications
+
+- `libmp3lame/id3tag.c`: `local_strdup` frees the old buffer only after copying `src` (fixes a possible use-after-free when `src` aliases `*dst`). Re-apply after `refresh-upstream.sh`.
