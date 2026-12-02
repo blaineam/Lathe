@@ -260,7 +260,7 @@ jobs:
         # downloads and `shasum -c` can find it.
         run: (cd dist && shasum -a 256 "$APP_NAME.dmg") | tee dist/SHA256SUMS
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: macos-app
           path: dist/
@@ -319,7 +319,7 @@ jobs:
           zip -qry "dist-ios/Lathe-iOS.ipa" Payload
           (cd dist-ios && shasum -a 256 Lathe-iOS.ipa) | tee dist-ios/SHA256SUMS-iOS
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ios-app
           path: dist-ios/
