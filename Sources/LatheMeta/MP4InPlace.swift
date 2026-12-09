@@ -138,6 +138,11 @@ enum MP4InPlace {
 
         var ftyp: Data?
         if let first = boxes.first, first.type == "ftyp" {
+            // An ftyp is a handful of brand codes; refuse one that claims to be huge
+            // rather than allocating whatever size the file declares.
+            guard first.size <= 1 << 20 else {
+                throw LatheError.invalidInput(reason: "\(url.lastPathComponent)'s ftyp atom is \(first.size) bytes")
+            }
             ftyp = try file.readExactly(at: first.offset, count: Int(first.size))
         }
 

@@ -15,6 +15,8 @@
 | 5 | Low | Injection | Inbox `.webloc` files accepted any URL scheme; now http/https only, like text inboxes. | 4eeb18a |
 | 6 | Low | CI | All GitHub Actions (including third-party softprops/action-gh-release, used in the signing/release job) pinned to commit SHAs. | 4eeb18a |
 
+| 7 | Low | DoS | `MP4InPlace` read an `ftyp` atom at whatever size the file declared (bounded only by file size); now refused above 1 MiB. Found by the second pass. | see git log |
+
 Verified locally: `swift build` of the library targets and the macOS App package, plus the Doc, Wheel, installer, format-selection and fetcher test suites. gitleaks over full history reported 4 findings, all fake fixtures in Tests/LatheLookupTests/ProviderTests.swift (a dummy JWT and a sequential hex key): false positives.
 
 ## Accepted risks (do not re-raise)
@@ -23,6 +25,9 @@ Verified locally: `swift build` of the library targets and the macOS App package
 - The SOCKS proxy host is user-editable; fail-closed behavior and `socks5h` name resolution are in place.
 - SvtAv1 build script clones a pinned upstream tag, not a commit hash (developer tooling, not shipped code; binaries are shipped as checksum-pinned release assets).
 
+- LAME 3.100 (vendored, frontend/decoder parts not shipped) has old public CVEs aimed at the lame CLI and the mpglib decoder, neither of which is built; encoder only.
+- SVT-AV1 v4.2.0 and Ruffle 0.6.0 are pinned (Ruffle zip SHA-256 enforced by fetch-upstream.sh, SVT binary checksum pinned in Package.swift); no advisories known to the auditor offline.
+
 ## Owner action required
 - None.
 
@@ -30,3 +35,4 @@ Verified locally: `swift build` of the library targets and the macOS App package
 | Date | Commit | Passes | Result |
 |------|--------|--------|--------|
 | 2026-12-09 | 4eeb18a | 2 | clean with accepted risks |
+| 2026-12-09 | eb1c623 | 2 (independent) | clean with accepted risks; 1 Low fixed (cheap checks only, no builds) |
