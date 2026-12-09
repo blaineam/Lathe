@@ -841,7 +841,7 @@ final class Queue {
         else {
             throw DownloadProblem.noExtractor(host: download.url.host() ?? "That site")
         }
-        let output = Self.unique(folder.appendingPathComponent(download.url.lastPathComponent))
+        let output = Self.unique(folder.appendingPathComponent(download.url.lastPathComponent.safeFileName))
         download.state = .running(fraction: 0)
         try await URLSessionMediaTransport(session: session).download(
             download.url, to: output, limits: .standard, progress: Self.handle(for: download))
@@ -879,7 +879,7 @@ final class Queue {
         using fetcher: MediaFetcher, into folder: URL
     ) async throws -> URL {
         let name = (listing.title ?? download.url.lastPathComponent)
-            .replacingOccurrences(of: "/", with: "-")
+            .safeFileName
 
         // The extension has to match what is actually going to be written. It
         // was always ".mp4", which is right for the pair path — two streams
@@ -908,7 +908,7 @@ final class Queue {
     ) async throws {
         let directory = Self.unique(
             folder.appendingPathComponent(
-                (playlist.title ?? download.displayTitle).replacingOccurrences(of: "/", with: "-"),
+                (playlist.title ?? download.displayTitle).safeFileName,
                 isDirectory: true))
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         download.title = playlist.title
@@ -927,7 +927,7 @@ final class Queue {
                     cookieFile: download.cookieFile, scope: .single)
                 let listing = try await itemFetcher.listing(for: entryURL)
                 let name = (listing.title ?? entry.title ?? "item-\(index + 1)")
-                    .replacingOccurrences(of: "/", with: "-")
+                    .safeFileName
                 let output = Self.unique(
                     directory.appendingPathComponent(name).appendingPathExtension("mp4"))
                 _ = try await itemFetcher.download(
@@ -956,7 +956,7 @@ final class Queue {
     private func downloadWithGalleryExtractor(_ download: Download, into folder: URL) async throws {
         let fetcher = try await galleryFetcher(cookieFile: download.cookieFile)
         let name = (download.title ?? download.displayTitle)
-            .replacingOccurrences(of: "/", with: "-")
+            .safeFileName
         let directory = Self.unique(folder.appendingPathComponent(name, isDirectory: true))
         download.state = .running(fraction: 0)
 
@@ -1244,5 +1244,28 @@ final class Queue {
             destination = url
         }
         #endif
+    }
+}
+
+
+extension String {
+    /// A page or playlist title turned into one plain file or folder name: no
+    /// path separators, no control characters, no leading dots (so it can never
+    /// be `.` or `..` or a hidden file), and a sane length. Titles come from
+    /// remote sites, so they are untrusted.
+    var safeFileName: String {
+        var scalars = String.UnicodeScalarView()
+        for scalar in unicodeScalars {
+            if scalar == "/" || scalar == "\\" || scalar == ":" || scalar.value < 0x20 || scalar.value == 0x7F {
+                scalars.append("-")
+            } else {
+                scalars.append(scalar)
+            }
+        }
+        var name = String(scalars).trimmingCharacters(in: .whitespacesAndNewlines)
+        while name.hasPrefix(".") { name.removeFirst() }
+        if name.count > 150 { name = String(name.prefix(150)) }
+        name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? "download" : name
     }
 }

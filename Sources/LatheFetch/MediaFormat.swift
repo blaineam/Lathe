@@ -186,7 +186,7 @@ public struct MediaFormat: Sendable, Equatable, Codable {
         }
         formatID = identifier
 
-        ext = try Self.decodeLenientString(container, .ext)
+        ext = Self.cleanExtension(try Self.decodeLenientString(container, .ext))
         transferProtocol = try Self.decodeLenientString(container, .transferProtocol)
         url = try Self.decodeLenientString(container, .url).flatMap(URL.init(string:))
 
@@ -243,7 +243,7 @@ public struct MediaFormat: Sendable, Equatable, Codable {
         quality: Double? = nil
     ) {
         self.formatID = formatID
-        self.ext = ext
+        self.ext = Self.cleanExtension(ext)
         self.transferProtocol = transferProtocol
         self.url = url
         self.width = width
@@ -264,6 +264,17 @@ public struct MediaFormat: Sendable, Equatable, Codable {
         self.language = language
         self.hasDRM = hasDRM
         self.quality = quality
+    }
+
+    /// A container extension is used to name files on disk, and it comes from a
+    /// remote site by way of an extractor. Anything that is not a short run of
+    /// letters and digits (a path separator, `..`, a space) is dropped, so the
+    /// callers fall back to their own default instead of building a path from it.
+    static func cleanExtension(_ text: String?) -> String? {
+        guard let text, !text.isEmpty, text.utf8.count <= 10,
+            text.utf8.allSatisfy({ ($0 >= 0x30 && $0 <= 0x39) || ($0 >= 0x41 && $0 <= 0x5A) || ($0 >= 0x61 && $0 <= 0x7A) })
+        else { return nil }
+        return text
     }
 
     // MARK: Lenient scalars

@@ -28,7 +28,7 @@ jobs:
     name: Slim and publish
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Slim the framework
         run: |
@@ -48,7 +48,7 @@ jobs:
           echo "$SUM" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           name: Tor framework ${{ github.ref_name }}
           body: |

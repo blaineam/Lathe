@@ -300,3 +300,19 @@ struct DocumentInspectorTests {
         #expect(!DocumentInspector.isPage(entry))
     }
 }
+
+@Suite("ZIP entries cannot ask for unbounded memory")
+struct ZIPEntrySizeLimitTests {
+    @Test("a declared size beyond the cap is refused before anything is allocated")
+    func refusesImplausibleSizes() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("lathe-zipcap-\(UUID().uuidString).zip")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Data([0]).write(to: url)
+        let entry = ZIPEntry(
+            name: "page.jpg", compressionMethod: 8, compressedSize: 10,
+            uncompressedSize: UInt64(Int.max), localHeaderOffset: 0, externalAttributes: 0)
+        #expect(throws: (any Error).self) {
+            _ = try ZIPDirectory.extract(entry, from: url, name: "x.cbz")
+        }
+    }
+}

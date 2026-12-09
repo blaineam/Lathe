@@ -165,6 +165,10 @@ public struct PackageIndex: Sendable, Equatable {
     /// Static because the dependency resolver hands back wheels from several
     /// projects at once and should not have to carry an index alongside each.
     public static func download(_ wheel: ResolvedWheel, using session: URLSession = .shared) async throws -> Data {
+        // The index says where a wheel lives; never follow it to an unencrypted URL.
+        guard wheel.url.scheme?.lowercased() == "https" else {
+            throw PythonPackageError.transportFailed(reason: "\(wheel.filename) is not offered over https")
+        }
         let data: Data
         let response: URLResponse
         do {

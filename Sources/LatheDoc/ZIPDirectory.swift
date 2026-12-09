@@ -118,6 +118,11 @@ struct ZIPEntry: Sendable, Equatable {
 /// actually extracted, and does not support encrypted or spanned archives.
 enum ZIPDirectory {
 
+    /// The most any one entry may declare, compressed or not. The sizes come from
+    /// the file itself, so a crafted archive could otherwise ask for an
+    /// allocation of its choosing; a single page image is nowhere near this.
+    static let maximumEntryBytes: UInt64 = 1 << 30
+
     // MARK: - Signatures
 
     private static let endOfCentralDirectorySignature: UInt32 = 0x0605_4B50
@@ -237,7 +242,7 @@ enum ZIPDirectory {
                 format: "ZIP compression method \(entry.compressionMethod) in \(name)"
             )
         }
-        guard entry.uncompressedSize <= UInt64(Int.max) else {
+        guard entry.uncompressedSize <= maximumEntryBytes, entry.compressedSize <= maximumEntryBytes else {
             throw LatheError.invalidInput(reason: "\(entry.baseName) is implausibly large")
         }
 
@@ -277,7 +282,7 @@ enum ZIPDirectory {
     /// compression method: a method this package cannot decompress can still be
     /// copied through untouched, which is the one useful thing to do with it.
     static func rawPayload(_ entry: ZIPEntry, from url: URL, name: String) throws -> Data {
-        guard entry.compressedSize <= UInt64(Int.max) else {
+        guard entry.compressedSize <= maximumEntryBytes else {
             throw LatheError.invalidInput(reason: "\(entry.baseName) is implausibly large")
         }
         let handle = try open(url, name: name)
@@ -462,6 +467,12 @@ enum ZIPDirectory {
     /// produces garbage for the first block and plausible output after it.
     private static func inflate(_ data: Data, to capacity: Int, name: String) throws -> Data {
         guard capacity > 0 else { return Data() }
+        // Deflate cannot expand by more than about 1032:1, so a larger claim is a lie
+        // (a decompression bomb, or a corrupt header) and is refused before allocating.
+        guard capacity / 1032 <= data.count else {
+            throw LatheError.invalidInput(
+                reason: "\(name) declares \(capacity) bytes from \(data.count) compressed bytes, which deflate cannot produce")
+        }
         var destination = Data(count: capacity)
         let written: Int = destination.withUnsafeMutableBytes { destinationBuffer in
             data.withUnsafeBytes { sourceBuffer in

@@ -122,3 +122,19 @@ struct MediaFormatTests {
         #expect(decoded.preMuxedFormats.count == original.preMuxedFormats.count)
     }
 }
+
+/// A container extension names a file on disk and comes from a remote site.
+@Suite("Extractor-supplied extensions cannot steer a path")
+struct MediaFormatExtensionSafetyTests {
+    @Test("only short alphanumeric extensions survive")
+    func cleansExtensions() {
+        #expect(MediaFormat.cleanExtension("mp4") == "mp4")
+        #expect(MediaFormat.cleanExtension("WebM") == "WebM")
+        #expect(MediaFormat.cleanExtension("mp4/../../x") == nil)
+        #expect(MediaFormat.cleanExtension("../x") == nil)
+        #expect(MediaFormat.cleanExtension("a b") == nil)
+        #expect(MediaFormat.cleanExtension("") == nil)
+        #expect(MediaFormat.cleanExtension(nil) == nil)
+        #expect(MediaFormat.cleanExtension("abcdefghijkl") == nil)
+    }
+}

@@ -246,7 +246,8 @@ final class Inbox {
            let plist = try? PropertyListSerialization.propertyList(
                from: data, format: nil) as? [String: Any],
            let string = plist["URL"] as? String,
-           let url = URL(string: string) {
+           let url = URL(string: string),
+           url.scheme == "http" || url.scheme == "https" {
             let (scope, destination, queueOnly) = directives(fromName: file.lastPathComponent)
             return [Request(url: url, scope: scope, destination: destination, queueOnly: queueOnly)]
         }

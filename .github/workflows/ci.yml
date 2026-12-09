@@ -42,7 +42,7 @@ jobs:
         swift: ["6.0"]
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # Deliberately NOT pinning a specific Xcode.app. Pinning one that the
       # runner image happens to ship without a matching iOS runtime produces
@@ -60,7 +60,7 @@ jobs:
           xcodebuild -version
 
       - name: Cache SwiftPM
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             ${{ env.SCRATCH_PATH }}
@@ -82,7 +82,7 @@ jobs:
       # one to attach to a GitHub release, rather than a build from whatever
       # Xcode a laptop happens to have.
       - name: Keep the LAME framework
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: lame.xcframework
           path: Artifacts/lame.xcframework.zip
@@ -126,7 +126,7 @@ jobs:
     timeout-minutes: 40
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # Deliberately NOT pinning a specific Xcode.app. Pinning one that the
       # runner image happens to ship without a matching iOS runtime produces
@@ -139,7 +139,7 @@ jobs:
           swift --version
 
       - name: Cache SwiftPM
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/org.swift.swiftpm
           key: spm-ios-${{ hashFiles('Package.swift', 'Package.resolved') }}
@@ -303,7 +303,7 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ios-simulator-results
           path: ${{ env.SCRATCH_PATH }}/ios-results.xcresult
@@ -315,7 +315,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # Advisory only. A formatter disagreement should not block a codec fix.
       - name: swift-format
