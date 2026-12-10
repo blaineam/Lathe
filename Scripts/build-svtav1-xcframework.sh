@@ -50,6 +50,9 @@
 set -euo pipefail
 
 SVT_TAG="${SVT_TAG:-v4.2.0}"
+# The tag must resolve to this exact commit; a moved or re-pointed tag aborts the build.
+# Bumping SVT_TAG requires also setting SVT_COMMIT to the reviewed commit hash.
+SVT_COMMIT="${SVT_COMMIT:-9292ec8e32bce26f781f277ec8739b53426c4300}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT_DIR="${1:-$ROOT/Artifacts}"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/lathe-svtav1.XXXXXX")"
@@ -64,6 +67,10 @@ if [ ! -d "$SRC/.git" ]; then
     git clone --depth 1 --branch "$SVT_TAG" https://gitlab.com/AOMediaCodec/SVT-AV1.git "$SRC"
 fi
 COMMIT="$(git -C "$SRC" rev-parse HEAD)"
+if [ "$COMMIT" != "$SVT_COMMIT" ]; then
+    echo "SVT-AV1 $SVT_TAG resolved to $COMMIT, expected $SVT_COMMIT; refusing to build" >&2
+    exit 1
+fi
 
 # build <name> <sysroot> <arch> <min-flag> [extra cmake args...]
 build() {

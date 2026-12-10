@@ -23,10 +23,12 @@ Verified locally: `swift build` of the library targets and the macOS App package
 - The macOS app ships `allow-jit`, `allow-unsigned-executable-memory` and `disable-library-validation` entitlements: required for the bundled CPython and user-installed pure-Python packages (documented in App/Lathe.entitlements).
 - User-installed Python packages are trusted code once installed (hash-verified against the index, pure-Python only, unsafe archive members rejected); `.pth`/import-time code in a package the user chose to install is expected.
 - The SOCKS proxy host is user-editable; fail-closed behavior and `socks5h` name resolution are in place.
-- SvtAv1 build script clones a pinned upstream tag, not a commit hash (developer tooling, not shipped code; binaries are shipped as checksum-pinned release assets).
 
 - LAME 3.100 (vendored, frontend/decoder parts not shipped) has old public CVEs aimed at the lame CLI and the mpglib decoder, neither of which is built; encoder only.
 - SVT-AV1 v4.2.0 and Ruffle 0.6.0 are pinned (Ruffle zip SHA-256 enforced by fetch-upstream.sh, SVT binary checksum pinned in Package.swift); no advisories known to the auditor offline.
+
+## Closed 2026-12-10
+- SVT-AV1 build script now verifies the cloned tag resolves to the pinned commit (`SVT_COMMIT`) and aborts otherwise.
 
 ## Owner action required
 - None.
