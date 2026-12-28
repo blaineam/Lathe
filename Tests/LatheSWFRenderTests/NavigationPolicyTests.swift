@@ -16,7 +16,9 @@ struct NavigationPolicyTests {
 
     private let marker = "lathe-navigation-reached"
 
-    private func bodyText(afterLoading url: URL, allowing schemes: Set<String>) async throws -> String {
+    private func bodyText(
+        afterLoading url: URL, allowing schemes: Set<String>, timeout: Duration = .seconds(5)
+    ) async throws -> String {
         let loader = WebViewLoader()
         loader.allowedSchemes = schemes
         let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
@@ -24,7 +26,7 @@ struct NavigationPolicyTests {
         webView.load(URLRequest(url: url))
         // A refused navigation may report nothing at all, so running out of
         // time here is one of the expected outcomes.
-        try? await loader.waitForLoad(timeout: .seconds(5))
+        try? await loader.waitForLoad(timeout: timeout)
         let text = try await webView.evaluateJavaScript("document.body ? document.body.innerText : ''")
         return (text as? String) ?? ""
     }
@@ -39,7 +41,10 @@ struct NavigationPolicyTests {
     @Test("a scheme on the allowlist loads, so the refusal above is not just a failed load")
     func allowsItsOwnScheme() async throws {
         let url = try #require(URL(string: "data:text/html,\(marker)"))
-        let text = try await bodyText(afterLoading: url, allowing: ["data"])
+        // The load returns as soon as it finishes; the long limit only covers a
+        // cold WebContent process on a busy CI simulator.
+        let text = try await bodyText(
+            afterLoading: url, allowing: ["data"], timeout: .seconds(60))
         #expect(text.contains(marker), "got \(text)")
     }
 }

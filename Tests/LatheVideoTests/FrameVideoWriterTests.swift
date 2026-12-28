@@ -388,9 +388,14 @@ struct FrameVideoWriterTests {
             // outcome on a fast machine, so this is not a failure — the
             // assertion that matters is that it finished at all.
         } catch let error as LatheError {
-            // And if it did go busy, the message has to name the cause rather
-            // than being a bare timeout.
-            #expect(String(describing: error).contains("never became ready"))
+            // And if it did stall, the message has to name the cause rather
+            // than being a bare timeout. A zero budget can run out either
+            // waiting for a frame or, when every frame was taken at once,
+            // waiting for the writer to finish.
+            let message = String(describing: error)
+            #expect(
+                message.contains("never became ready") || message.contains("did not finish writing"),
+                "got \(message)")
         }
     }
 
