@@ -105,6 +105,21 @@ jobs:
           # lines from thirty suites interleave and the last one printed is not
           # the one that hung; run in order, the final line names it.
           set -o pipefail
+
+          # A hung run used to end at the job's time limit with nothing to go
+          # on. After 20 minutes (the whole job normally takes about 7), take a
+          # stack sample of the test process, then stop it so the step fails.
+          (
+            sleep 1200
+            echo "::error::Tests still running after 20 minutes; sampling the test process."
+            for pid in $(pgrep -f swiftpm-testing); do
+              sample "$pid" 5 -mayDie || true
+              kill "$pid" || true
+            done
+          ) &
+          watchdog=$!
+          trap 'pkill -P "$watchdog" || true; kill "$watchdog" 2>/dev/null || true' EXIT
+
           swift test --scratch-path "$SCRATCH_PATH" --no-parallel 2>&1 | tee "$RUNNER_TEMP/package.log"
 
       # WebKit finds optional delegate methods at run time. A signature that only
