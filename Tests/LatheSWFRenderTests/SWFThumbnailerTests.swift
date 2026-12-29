@@ -62,6 +62,19 @@ struct SWFThumbnailerTests {
         #expect(SWFThumbnailer.background(.black, for: .webp) != nil)
     }
 
+    @Test("a script failure is reported with what was thrown, not only that something was")
+    func reasonIncludesTheScriptMessage() {
+        let error = NSError(
+            domain: "WKErrorDomain", code: 4,
+            userInfo: [
+                NSLocalizedDescriptionKey: "A JavaScript exception occurred",
+                "WKJavaScriptExceptionMessage": "Error: the stage canvas is 0x0",
+            ])
+        #expect(
+            SWFThumbnailer.reason(error)
+                == "A JavaScript exception occurred: Error: the stage canvas is 0x0")
+    }
+
     @Test("detail is zero for a flat frame and grows with what is on it")
     func detailScore() throws {
         let directory = try scratch("detail")

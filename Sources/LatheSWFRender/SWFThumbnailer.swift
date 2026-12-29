@@ -360,7 +360,13 @@ public final class SWFThumbnailer {
                 break
             }
         }
-        return error.localizedDescription
+        // WebKit's description of a script failure is only "A JavaScript
+        // exception occurred"; what was thrown is in the user info.
+        let description = error.localizedDescription
+        if let thrown = (error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String {
+            return "\(description): \(thrown)"
+        }
+        return description
     }
 
     /// Whether every pixel is the same: a stage that has drawn nothing.

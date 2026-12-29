@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Fixed
+- A failed SWF thumbnail now says what the page's script threw, instead of only "A JavaScript exception occurred".
+
 ## 1.4.6 - 2026-12-17
 
 ### Security
