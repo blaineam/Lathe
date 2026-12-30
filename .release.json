@@ -1,0 +1,12 @@
+{
+  "versions": [{ "file": "App-iOS/project.yml", "match": "MARKETING_VERSION: \"([\\d.]+)\"" }],
+  "workflows": ["release.yml"],
+  "stages": {
+    "lint": [{ "workflow": "ci.yml", "jobs": "Format check", "always": true }],
+    "build": [{ "workflow": "ci.yml", "jobs": "macOS*", "always": true }],
+    "unit": [{ "workflow": "ci.yml", "jobs": "macOS*", "always": true }],
+    "qa": [{ "workflow": "ci.yml", "jobs": "iOS Simulator", "always": true }],
+    "e2e": "The tests above convert real files from start to end.",
+    "cross-device": "Lathe runs on one device at a time."
+  }
+}
