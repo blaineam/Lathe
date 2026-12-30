@@ -51,8 +51,23 @@ env:
   SCRATCH_PATH: ${{ github.workspace }}/.release-build
 
 jobs:
+  # The tag decides who gets a version, by the rule every app shares (blaineam/ark, release/): vX.Y.Z is the latest release,
+  # vX.Y.Z-rc.N a pre-release for testers. Any other tag stops here. A run by hand from a branch only builds.
+  channel:
+    name: Who gets this version
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      release: ${{ steps.c.outputs.release }}
+      prerelease: ${{ steps.c.outputs.prerelease }}
+      latest: ${{ steps.c.outputs.latest }}
+    steps:
+      - id: c
+        uses: blaineam/ark/release@2928728f403962702b1f021f1ba82784c17119c5 # release-tags
+
   test:
     name: Tests
+    needs: channel
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -278,6 +293,7 @@ jobs:
   # nothing.
   ios:
     name: iOS app
+    needs: channel
     runs-on: macos-26
     timeout-minutes: 45
     continue-on-error: true
@@ -326,7 +342,8 @@ jobs:
 
   publish:
     name: Publish
-    needs: [app, ios]
+    needs: [channel, app, ios]
+    if: needs.channel.outputs.release == 'true' && needs.app.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -387,4 +404,5 @@ jobs:
             dist/Lathe-iOS.ipa
             dist/SHA256SUMS-iOS
           draft: false
-          prerelease: ${{ contains(github.ref_name, '-rc') || contains(github.ref_name, '-beta') }}
+          prerelease: ${{ needs.channel.outputs.prerelease == 'true' }}
+          make_latest: ${{ needs.channel.outputs.latest }}

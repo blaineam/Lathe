@@ -1,0 +1,11 @@
+# Where each release tag of this repository may go. The rule: a plain tag is for everyone, an rc is for testers only.
+# .github/workflows/release-rule.yml plays both kinds against the real workflows and fails when a tester tag reaches
+# anything marked "everyone", when a plain tag misses one, or when something is sent to a place not listed here.
+repository: blaineam/Lathe
+version: '99.0.0'
+build_steps: ["release/app: *", "release/test: *", "release/ios: *"]
+tags:
+  - prefix: v
+    destinations:
+      - { name: GitHub pre-release, who: testers, match: '^uses softprops/action-gh-release .*prerelease=true make_latest=false' }
+      - { name: GitHub release, who: everyone, match: '^uses softprops/action-gh-release .*prerelease=false make_latest=true' }
