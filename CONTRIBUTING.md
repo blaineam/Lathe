@@ -22,7 +22,7 @@ Test files are made at run time, so please do not commit binary media. If your c
 
 ## Style
 
-CI runs `swift format lint --recursive --strict Sources Tests TestSupport`, so please run `swift format` before you push. Tests use Swift Testing (`import Testing`). The README's Contributing section has the house rules: probe codecs at run time instead of gating by version, no GPL or AGPL dependencies, every third-party dependency needs a `VENDORING.md` and a notice in `THIRD-PARTY-NOTICES.md`, and network ingest stays in its own product.
+CI runs `swift format lint --recursive --strict Sources Tests TestSupport`, so please run `swift format` before you push. Tests use Swift Testing (`import Testing`). [The guide](docs/guide/building.md#contributing) has the house rules: probe codecs at run time instead of gating by version, no GPL or AGPL dependencies, every third-party dependency needs a `VENDORING.md` and a notice in `THIRD-PARTY-NOTICES.md`, and network ingest stays in its own product.
 
 ## Proposing a change
 
