@@ -151,7 +151,7 @@ public actor GalleryFetcher {
 
     @discardableResult
     public func install(
-        using source: any PythonPackageSource = PyPIPackageSource(),
+        using source: (any PythonPackageSource)? = nil,
         session: URLSession = .shared
     ) async throws -> PythonPackageInstaller.Installation {
         let installation = try await installer.install(
@@ -164,7 +164,7 @@ public actor GalleryFetcher {
     /// ``MediaFetcher/update(using:session:)``, make new fetchers afterwards.
     @discardableResult
     public func update(
-        using source: any PythonPackageSource = PyPIPackageSource(),
+        using source: (any PythonPackageSource)? = nil,
         session: URLSession = .shared
     ) async throws -> PythonPackageInstaller.Installation {
         let installation = try await installer.install(

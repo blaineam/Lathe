@@ -456,4 +456,48 @@ struct PackageInstallerTests {
         #expect(second.steps.isEmpty, "everything was already installed:\n\(second.summary)")
         #expect(second.alreadySatisfied.contains { $0.name == "urllib3" })
     }
+
+    // MARK: - The session
+
+    /// Answers every request with a 404 and remembers the hosts.
+    private final class Recorder: URLProtocol, @unchecked Sendable {
+        private static let lock = NSLock()
+        nonisolated(unsafe) private static var hosts: [String] = []
+        static func reset() { lock.withLock { hosts = [] } }
+        static var asked: [String] { lock.withLock { hosts } }
+
+        override class func canInit(with request: URLRequest) -> Bool { true }
+        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+        override func startLoading() {
+            guard let url = request.url else { return }
+            Self.lock.withLock { Self.hosts.append(url.host() ?? "") }
+            let answer = HTTPURLResponse(url: url, statusCode: 404, httpVersion: nil, headerFields: nil)!
+            client?.urlProtocol(self, didReceive: answer, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocolDidFinishLoading(self)
+        }
+        override func stopLoading() {}
+    }
+
+    @Test(
+        "an install asks the index through the session it was given",
+        .enabled(if: SharedInterpreter.isAvailable))
+    func resolvesThroughTheGivenSession() async throws {
+        let runtime = try #require(SharedInterpreter.outcome.runtime)
+        let root = try temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let installer = PythonPackageInstaller(runtime: runtime, root: root)
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [Recorder.self]
+        let session = URLSession(configuration: configuration)
+
+        Recorder.reset()
+        await #expect(throws: (any Error).self) {
+            try await installer.install(requirement: "requests", session: session)
+        }
+        #expect(Set(Recorder.asked) == ["pypi.org"])
+
+        Recorder.reset()
+        await #expect(throws: (any Error).self) { try await installer.installTrustStore(session: session) }
+        #expect(Set(Recorder.asked) == ["pypi.org"])
+    }
 }

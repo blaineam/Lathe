@@ -298,7 +298,7 @@ public actor MediaFetcher {
     /// ``update(using:session:)``.
     @discardableResult
     public func install(
-        using source: any PythonPackageSource = PyPIPackageSource(),
+        using source: (any PythonPackageSource)? = nil,
         session: URLSession = .shared
     ) async throws -> PythonPackageInstaller.Installation {
         let installation = try await installer.install(
@@ -316,7 +316,7 @@ public actor MediaFetcher {
     /// ``PythonPackageInstaller/forgetImportedPackages()``. Make new ones.
     @discardableResult
     public func update(
-        using source: any PythonPackageSource = PyPIPackageSource(),
+        using source: (any PythonPackageSource)? = nil,
         session: URLSession = .shared
     ) async throws -> PythonPackageInstaller.Installation {
         let installation = try await installer.install(

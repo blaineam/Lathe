@@ -141,7 +141,7 @@ extension PythonPackageInstaller {
     @discardableResult
     public func installTrustStore(
         update: Bool = false,
-        using source: any PythonPackageSource = PyPIPackageSource(),
+        using source: (any PythonPackageSource)? = nil,
         session: URLSession = .shared
     ) async throws -> PythonTrustStore {
         if !update, let existing = PythonTrustStore.installed(in: root) {

@@ -117,21 +117,25 @@ extension PythonPackageInstaller {
     @discardableResult
     public func install(
         requirement: String,
-        using source: any PythonPackageSource = PyPIPackageSource(),
+        using source: (any PythonPackageSource)? = nil,
         session: URLSession = .shared
     ) async throws -> Installation {
         try await install(requirements: [requirement], using: source, session: session)
     }
 
     /// Several requirements, resolved together and installed as one set.
+    ///
+    /// - Parameter source: `nil` asks the index through `session`, so everything
+    ///   an install sends goes the same way: through a proxy, when it has one.
     @discardableResult
     public func install(
         requirements: [String],
         upgrading: Bool = false,
-        using source: any PythonPackageSource = PyPIPackageSource(),
+        using source: (any PythonPackageSource)? = nil,
         session: URLSession = .shared
     ) async throws -> Installation {
-        let plan = try await plan(for: requirements, upgrading: upgrading, using: source)
+        let plan = try await plan(
+            for: requirements, upgrading: upgrading, using: source ?? PyPIPackageSource(session: session))
         return try await carryOut(plan, session: session)
     }
 

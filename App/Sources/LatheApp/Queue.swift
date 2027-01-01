@@ -248,11 +248,19 @@ final class Queue {
     /// launch with nothing installed should not make one. Installing yt-dlp or
     /// gallery-dl is the moment Python first needs TLS, so it is the moment the
     /// anchors have to exist. Idempotent: an installed bundle is reused.
-    private func ensureTrustStore() async throws {
+    private func ensureTrustStore(session: URLSession) async throws {
         let runtime = try runtime()
         let installer = PythonPackageInstaller(runtime: runtime, root: try pythonRoot())
-        let store = try await installer.installTrustStore()
+        let store = try await installer.installTrustStore(session: session)
         try runtime.useTrustStore(store)
+    }
+
+    /// What the tools themselves are fetched with: the proxy when routing is
+    /// on, and nothing at all when it isn't there. Fail closed, as in ``start()``.
+    private func toolSession() async throws -> URLSession {
+        guard useTor else { return .shared }
+        try await readyProxy()
+        return activeProxy.urlSession()
     }
 
     private func mediaFetcher(cookieFile: URL?, scope: Scope = .single) async throws -> MediaFetcher {
@@ -463,8 +471,9 @@ final class Queue {
         tools.lastError = nil
         defer { tools.ytdlpInstalling = false }
         do {
-            try await ensureTrustStore()
-            _ = try await mediaFetcher(cookieFile: nil).install()
+            let session = try await toolSession()
+            try await ensureTrustStore(session: session)
+            _ = try await mediaFetcher(cookieFile: nil).install(session: session)
             await refreshTools()
         } catch {
             tools.lastError = Self.describe(error)
@@ -503,10 +512,11 @@ final class Queue {
         tools[keyPath: busy] = true
         defer { tools[keyPath: busy] = false }
         do {
-            try await ensureTrustStore()
+            let session = try await toolSession()
+            try await ensureTrustStore(session: session)
             let installation = tool == .media
-                ? try await mediaFetcher(cookieFile: nil).update()
-                : try await galleryFetcher(cookieFile: nil).update()
+                ? try await mediaFetcher(cookieFile: nil).update(session: session)
+                : try await galleryFetcher(cookieFile: nil).update(session: session)
             // The fetchers registered their network handlers on the modules the
             // update just dropped, and only a new fetcher registers them again.
             if !installation.plan.steps.isEmpty { invalidateFetchers() }
@@ -560,8 +570,9 @@ final class Queue {
         tools.lastError = nil
         defer { tools.galleryDLInstalling = false }
         do {
-            try await ensureTrustStore()
-            _ = try await galleryFetcher(cookieFile: nil).install()
+            let session = try await toolSession()
+            try await ensureTrustStore(session: session)
+            _ = try await galleryFetcher(cookieFile: nil).install(session: session)
             await refreshTools()
         } catch {
             tools.lastError = Self.describe(error)

@@ -1588,9 +1588,10 @@ struct PrivacySettings: View {
                             .multilineTextAlignment(.trailing)
                     }
                 }
-                Text("Browsing and downloading both go through it. A toggle that "
-                     + "routed one and not the other would be worse than none: the "
-                     + "page you visited to find the link is the part that "
+                Text("Browsing and downloading both go through it, and so does "
+                     + "fetching the download tools. A toggle that routed one "
+                     + "and not the other would be worse than none: the page you "
+                     + "visited to find the link is the part that "
                      + "identifies you.")
                     .font(.caption).foregroundStyle(.secondary)
             }
